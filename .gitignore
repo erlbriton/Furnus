@@ -1,0 +1,42 @@
+# Rust / Cargo
+/target/
+**/*.rs.bk
+Cargo.lock
+
+# Embedded / probe-rs / GDB / OpenOCD
+*.elf
+*.bin
+*.hex
+*.srec
+*.map
+*.lst
+.gdb_history
+embed.log
+probe-rs.log
+
+# VS Code / редакторы
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+*.code-workspace
+
+# Linux / KDE / системный мусор
+*~
+.DS_Store
+Thumbs.db
+
+# Если в репозитории лежат файлы KiCad / Altium (оставьте, если нужно)
+*.kicad_prl
+*.kicad_sch-bak
+*.kicad_pcb-bak
+_autosave-*
+*.lck
+*.bak
+*.htm
+*.pdf
+*.zip
+History/
+__Recovery/
+Project Logs for *

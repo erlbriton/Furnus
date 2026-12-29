@@ -32,6 +32,14 @@ impl<'d> Hc595<'d> {
         self.mr.set_low();
         self.mr.set_high();
     }
+
+    pub fn hc595_reset(&mut self) {
+        self.latch.set_high();
+        cortex_m::asm::nop();
+        cortex_m::asm::nop();
+        self.latch.set_low();
+        self.mr.set_high();
+    }
 }
 
 pub fn init_hc595(spi3: Peri<'static, SPI3>, sck: Peri<'static, PC10>, mosi: Peri<'static, PB5>, latch_pin: Peri<'static, PC6>, mr_pin: Peri<'static, PC9>,) -> Hc595<'static> {
@@ -41,8 +49,8 @@ pub fn init_hc595(spi3: Peri<'static, SPI3>, sck: Peri<'static, PC10>, mosi: Per
     config.frequency = Hertz(21_000_000);
 
     let spi = Spi::new_blocking_txonly(spi3, sck, mosi, config);
-    let latch = Output::new(latch_pin, Level::Low, Speed::Medium);
-    let mr = Output::new(mr_pin, Level::High, Speed::Medium);
+    let latch = Output::new(latch_pin, Level::Low, Speed::VeryHigh);
+    let mr = Output::new(mr_pin, Level::High, Speed::VeryHigh);
 
     Hc595 { spi, latch, mr }
 }

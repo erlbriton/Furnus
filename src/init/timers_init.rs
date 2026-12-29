@@ -49,7 +49,7 @@ pub fn init_tim2(
 pub fn init_tim3(tim3: Peri<'static, TIM3>) -> Timer<'static, TIM3> {
     let timer = Timer::new(tim3);
     timer.set_master_mode(MasterMode::UPDATE);
-    timer.set_period_clocks(420_000_000, RoundTo::Slower);
+    timer.set_period_clocks(16800000, RoundTo::Slower);
     timer.start();
     timer
 }

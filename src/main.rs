@@ -3,18 +3,19 @@
 
 mod control;
 mod init;
-use init::init_dir_3;
+
 
 use control::adc_task;
+use init::hc595_task::{HC595_CHANNEL, Hc595Command, hc595_task};
 use defmt_rtt as _;
 use embassy_executor::Spawner;
 use embassy_stm32::adc::SampleTime;
 use embassy_stm32::gpio::{Level, Output, Speed};
-use embassy_stm32::spi::{BitOrder, Config, MODE_0, Spi};
-use embassy_stm32::time::Hertz;
 use embassy_time::{Duration, Timer};
 use embedded_io_async::Write;
 use init::adc_init::{init_adc1, init_adc2};
+use init::init_dir_3;
+use init::spi_init::init_hc595;
 use init::timers_init::{init_tim1, init_tim2, init_tim3};
 use init::uart_init::{Uart2Irqs, Uart3Irqs, init_uart1, init_uart2_ds18b20, init_uart3_tx_async};
 use panic_probe as _;
@@ -23,7 +24,7 @@ use panic_probe as _;
 async fn main(spawner: Spawner) {
     let p = init::system_init::init_mcu();
 
-    let mut led = Output::new(p.PB7, Level::High, Speed::Low);
+    let _led = Output::new(p.PB7, Level::High, Speed::Low);
 
     // 1. USART1: двунаправленный, блокирующий (резерв)
     let mut uart1 = init_uart1(p.USART1, p.PA9, p.PA10);
@@ -41,20 +42,18 @@ async fn main(spawner: Spawner) {
     uart2.set_baudrate(9600).unwrap();
     uart2.set_baudrate(115200).unwrap();
 
-    // 4. SPI3: сдвиговый регистр HC595 (инициализация через вывод типов)
-    let mut spi_config = Config::default();
-    spi_config.mode = MODE_0;
-    spi_config.bit_order = BitOrder::MsbFirst;
-    spi_config.frequency = Hertz(21_000_000);
+    // 4. SPI3 / HC595: передаём владение задаче и сбрасываем перед loop
+    let hc595 = init_hc595(p.SPI3, p.PC10, p.PB5, p.PC6, p.PC9);
+    spawner.spawn(hc595_task(hc595).unwrap());
 
-    let mut spi3 = Spi::new_blocking_txonly(p.SPI3, p.PC10, p.PB5, spi_config);
+    // Вариант с гарантированной постановкой в очередь до loop:
+    HC595_CHANNEL.send(Hc595Command::Hc595Reset).await;
+    // Либо из не-async кода можно вызвать: reset_hc595_full();
 
-    let mut dir_3 = init_dir_3(p.PC4);//Создаем переменную из dir_3
-    dir_3.set_high(); // Переключаем dir_3 в "1"
+    let mut dir_3 = init_dir_3(p.PC4);
+    dir_3.set_high();
 
-    // Явное указание типа u8 для литерала (каноничный способ в Rust)
-    spi3.blocking_write(&[0b1010_1010u8]).unwrap();//Выдаем в UART
-
+    HC595_CHANNEL.send(Hc595Command::WriteByte(0b1010_1010)).await;
     defmt::info!("SPI3: данные успешно отправлены в сдвиговый регистр");
 
     // 5. Таймеры
@@ -73,9 +72,14 @@ async fn main(spawner: Spawner) {
     loop {
         Timer::after(Duration::from_secs(1)).await;
 
-let byte: u8 = 0x55;
-uart3.write(&[byte]).await.unwrap();
-        
+        uart3
+            .write(&[
+                0x97, 0x10, 0xD6, 0x04, 0xC0, 0x0A, 0x01, 0x01, 0x00, 0x00, 0x01, 0x01, 0x01, 0x00,
+                0x97,
+            ])
+            .await
+            .unwrap();
+
         let raw_value = adc2.blocking_read(&mut pin_pc1, SampleTime::CYCLES84);
         defmt::info!("adc2: {}", raw_value);
     }

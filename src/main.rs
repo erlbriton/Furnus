@@ -73,6 +73,9 @@ async fn main(spawner: Spawner) {
     loop {
         Timer::after(Duration::from_secs(1)).await;
 
+let byte: u8 = 0x55;
+uart3.write(&[byte]).await.unwrap();
+        
         let raw_value = adc2.blocking_read(&mut pin_pc1, SampleTime::CYCLES84);
         defmt::info!("adc2: {}", raw_value);
     }

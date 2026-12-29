@@ -21,8 +21,8 @@ pub fn init_flash_clock(pin: Peri<'static, PB13>) -> Output<'static> {
     Output::new(pin, Level::High, Speed::VeryHigh)
 }
 
-pub fn init_dir_3(pin: Peri<'static, PC4>) -> OutputOpenDrain<'static> {
-    OutputOpenDrain::new(pin, Level::High, Speed::Low)
+pub fn init_dir_3(pin: Peri<'static, PC4>) -> Output<'static> {
+    Output::new(pin, Level::High, Speed::Low)
 }
 
 pub fn init_fan_out(pin: Peri<'static, PC7>) -> OutputOpenDrain<'static> {

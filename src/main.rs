@@ -74,15 +74,17 @@ async fn main(spawner: Spawner) {
     spawner.spawn(display_task(uart3).unwrap());
     let mut adc_filter = AdcAvgFilter::new(); // Антидребезг
 
-    // 8. Основной цикл
+          // 8. Основной цикл
     loop {
-        Timer::after(Duration::from_secs(1)).await;
-
         let raw_avg = read_adc2_avg3(&mut adc2, &mut pin_pc1); // Сырые значения
         let avg = adc_filter.update(raw_avg, Instant::now(), 15, Duration::from_millis(150)); // Усредненные значения
         let mode = mode_from_adc(avg);
         set_mode(mode);
         defmt::info!("adc2 raw_avg: {}, avg: {}, mode: {}", raw_avg, avg, mode);
         defmt::info!("adc2 raw_avg: {}, avg: {}", raw_avg, avg);
+
+        Timer::after(Duration::from_millis(100)).await;
     }
+
+
 }

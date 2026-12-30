@@ -1,13 +1,13 @@
 use embassy_stm32::Peri;
 use embassy_stm32::gpio::{Input, Level, Output, Pull, Speed, OutputOpenDrain};
-use embassy_stm32::peripherals::{PA1, PB0, PB1, PB6, PB8, PB9, PB12, PB13, PC4, PC7, PC8, PC12, PC13, PC14, PC15};
+use embassy_stm32::peripherals::{PA1, PB1, PB6, PB8, PB9, PB12, PB13, PC4, PC7, PC8, PC12, PC13, PC14, PC15};
 
 // === ВЫХОДЫ ===
 
 
-pub fn init_flash_cs(pin: Peri<'static, PB0>) -> Output<'static> {
-    Output::new(pin, Level::High, Speed::VeryHigh)
-}
+// pub fn init_flash_cs(pin: Peri<'static, PB0>) -> Output<'static> {
+//     Output::new(pin, Level::High, Speed::VeryHigh)
+// }
 
 pub fn init_3_tens(pin: Peri<'static, PB6>) -> Output<'static> {
     Output::new(pin, Level::High, Speed::Low)

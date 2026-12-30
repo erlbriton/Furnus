@@ -42,6 +42,9 @@ async fn main(spawner: Spawner) {
     uart2.set_baudrate(9600).unwrap();
     uart2.set_baudrate(115200).unwrap();
 
+    // 3. SPI2 / Fram память.
+    
+
     // 4. SPI3 / HC595: передаём владение задаче и сбрасываем перед loop
     let hc595 = init_hc595(p.SPI3, p.PC10, p.PB5, p.PC6, p.PC9);
     spawner.spawn(hc595_task(hc595).unwrap());

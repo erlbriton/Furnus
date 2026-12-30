@@ -4,16 +4,14 @@
 mod control;
 mod init;
 
-
-use control::adc_task;
-use init::hc595_task::{HC595_CHANNEL, Hc595Command, hc595_task};
+use control::{AdcAvgFilter, adc_task, mode_from_adc, read_adc2_avg3};
 use defmt_rtt as _;
 use embassy_executor::Spawner;
-use embassy_stm32::adc::SampleTime;
 use embassy_stm32::gpio::{Level, Output, Speed};
-use embassy_time::{Duration, Timer};
+use embassy_time::{Duration, Instant, Timer};
 use embedded_io_async::Write;
 use init::adc_init::{init_adc1, init_adc2};
+use init::hc595_task::{HC595_CHANNEL, Hc595Command, hc595_task};
 use init::init_dir_3;
 use init::spi_init::init_hc595;
 use init::timers_init::{init_tim1, init_tim2, init_tim3};
@@ -43,7 +41,6 @@ async fn main(spawner: Spawner) {
     uart2.set_baudrate(115200).unwrap();
 
     // 3. SPI2 / Fram память.
-    
 
     // 4. SPI3 / HC595: передаём владение задаче и сбрасываем перед loop
     let hc595 = init_hc595(p.SPI3, p.PC10, p.PB5, p.PC6, p.PC9);
@@ -56,7 +53,9 @@ async fn main(spawner: Spawner) {
     let mut dir_3 = init_dir_3(p.PC4);
     dir_3.set_high();
 
-    HC595_CHANNEL.send(Hc595Command::WriteByte(0b1010_1010)).await;
+    HC595_CHANNEL
+        .send(Hc595Command::WriteByte(0b1010_1010))
+        .await;
     defmt::info!("SPI3: данные успешно отправлены в сдвиговый регистр");
 
     // 5. Таймеры
@@ -70,6 +69,7 @@ async fn main(spawner: Spawner) {
 
     // 7. Фоновая задача ADC1
     spawner.spawn(adc_task(adc, p.DMA2_CH0, p.PC3).unwrap());
+    let mut adc_filter = AdcAvgFilter::new(); // Антидребезг
 
     // 8. Основной цикл
     loop {
@@ -83,7 +83,10 @@ async fn main(spawner: Spawner) {
             .await
             .unwrap();
 
-        let raw_value = adc2.blocking_read(&mut pin_pc1, SampleTime::CYCLES84);
-        defmt::info!("adc2: {}", raw_value);
+        let raw_avg = read_adc2_avg3(&mut adc2, &mut pin_pc1); // Сырые значения
+        let avg = adc_filter.update(raw_avg, Instant::now(), 15, Duration::from_millis(150)); // Усредненные значения
+        let mode = mode_from_adc(avg);
+        defmt::info!("adc2 raw_avg: {}, avg: {}, mode: {}", raw_avg, avg, mode);
+        defmt::info!("adc2 raw_avg: {}, avg: {}", raw_avg, avg);
     }
 }

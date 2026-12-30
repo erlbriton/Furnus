@@ -1,3 +1,5 @@
+use core::sync::atomic::{AtomicU16, Ordering};
+
 use embassy_stm32::adc::{Adc, AdcChannel, Exten, RingBufferedAdc, SampleTime};
 use embassy_stm32::peripherals::{ADC1, ADC2, DMA2_CH0, PC1, PC3};
 use embassy_stm32::triggers::TIM3_TRGO;
@@ -5,6 +7,17 @@ use embassy_stm32::Peri;
 use embassy_time::{Duration, Instant};
 
 use crate::init::adc_init::AdcIrqs;
+
+static LATEST_TEMP_RAW: AtomicU16 = AtomicU16::new(0);
+static LATEST_VREF_RAW: AtomicU16 = AtomicU16::new(0);
+
+pub fn latest_temp_raw() -> u16 {
+    LATEST_TEMP_RAW.load(Ordering::Relaxed)
+}
+
+pub fn latest_vref_raw() -> u16 {
+    LATEST_VREF_RAW.load(Ordering::Relaxed)
+}
 
 const fn build_raw_adc_table() -> [u8; 4096] {
     let mut table = [0u8; 4096];
@@ -132,7 +145,11 @@ pub async fn adc_task(
 
     loop {
         match ring.read(&mut measurements).await {
-            Ok(_) => defmt::info!("adc: {} {}", measurements[0], measurements[1]),
+            Ok(_) => {
+                LATEST_TEMP_RAW.store(measurements[0], Ordering::Relaxed);
+                LATEST_VREF_RAW.store(measurements[1], Ordering::Relaxed);
+                defmt::info!("adc: {} {}", measurements[0], measurements[1]);
+            }
             Err(_) => {}
         }
     }

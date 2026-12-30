@@ -2,10 +2,12 @@
 #![no_main]
 
 mod control;
+mod display;
 mod init;
 
 use control::{AdcAvgFilter, adc_task, mode_from_adc, read_adc2_avg3};
 use defmt_rtt as _;
+use display::{display_task, set_mode};
 use embassy_executor::Spawner;
 use embassy_stm32::gpio::{Level, Output, Speed};
 use embassy_time::{Duration, Instant, Timer};
@@ -67,25 +69,19 @@ async fn main(spawner: Spawner) {
     let adc = init_adc1(p.ADC1);
     let (mut adc2, mut pin_pc1) = init_adc2(p.ADC2, p.PC1);
 
-    // 7. Фоновая задача ADC1
+    // 7. Фоновая задача ADC1 и задача дисплея
     spawner.spawn(adc_task(adc, p.DMA2_CH0, p.PC3).unwrap());
+    spawner.spawn(display_task(uart3).unwrap());
     let mut adc_filter = AdcAvgFilter::new(); // Антидребезг
 
     // 8. Основной цикл
     loop {
         Timer::after(Duration::from_secs(1)).await;
 
-        uart3
-            .write(&[
-                0x97, 0x10, 0xD6, 0x04, 0xC0, 0x0A, 0x01, 0x01, 0x00, 0x00, 0x01, 0x01, 0x01, 0x00,
-                0x97,
-            ])
-            .await
-            .unwrap();
-
         let raw_avg = read_adc2_avg3(&mut adc2, &mut pin_pc1); // Сырые значения
         let avg = adc_filter.update(raw_avg, Instant::now(), 15, Duration::from_millis(150)); // Усредненные значения
         let mode = mode_from_adc(avg);
+        set_mode(mode);
         defmt::info!("adc2 raw_avg: {}, avg: {}, mode: {}", raw_avg, avg, mode);
         defmt::info!("adc2 raw_avg: {}, avg: {}", raw_avg, avg);
     }
